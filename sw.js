@@ -3,7 +3,7 @@
  * Çevrimdışı çalışma ve sürüm kontrolü sağlar.
  */
 
-const CACHE_NAME = 'organiza-cache-v1.0.0';
+const CACHE_NAME = 'organiza-cache-v1.0.2';
 
 const STATIC_ASSETS = [
     './',
