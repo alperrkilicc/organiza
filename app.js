@@ -1,7 +1,4 @@
-/**
- * ORGANİZA - Ana Uygulama Kontrolcüsü
- */
-
+/* ORGANIZA APP */
 class OrganizaApp {
     constructor() {
         this.state = {
@@ -18,9 +15,6 @@ class OrganizaApp {
         this.pendingBackupData = null;
     }
 
-    /**
-     * Uygulamayı başlatır
-     */
     async init() {
         try {
             await db.init();
@@ -34,14 +28,10 @@ class OrganizaApp {
             await this.loadInitialData();
             this.registerServiceWorker();
         } catch (err) {
-            console.error('Başlatma Hatası:', err);
             this.showToast('Uygulama başlatılırken hata oluştu: ' + err.message, 'error');
         }
     }
 
-    /**
-     * Başlangıç verilerini IndexedDB'den yükler
-     */
     async loadInitialData() {
         this.state.organizations = await db.getAll('organizations');
         this.state.groups = await db.getAll('groups');
@@ -60,9 +50,6 @@ class OrganizaApp {
         this.updateStats();
     }
 
-    /**
-     * Aktif organizasyonu değiştirir ve ilgili tüm verileri yükler
-     */
     async switchOrganization(orgId, notify = true) {
         this.state.activeOrgId = orgId || null;
         this.state.selectedParticipantIds.clear();
@@ -111,9 +98,6 @@ class OrganizaApp {
         }
     }
 
-    /**
-     * Üst başlık ve yan menüdeki organizasyon seçiciyi günceller
-     */
     updateOrgSelectorUI() {
         const select = document.getElementById('global-org-select');
         const badge = document.getElementById('active-org-badge');
@@ -144,9 +128,6 @@ class OrganizaApp {
         }
     }
 
-    /**
-     * Sayfa (Sekme) Geçişlerini Yönetir
-     */
     bindNavigation() {
         const allNavBtns = document.querySelectorAll('.nav-item, .mobile-nav-item');
         allNavBtns.forEach(btn => {
@@ -179,9 +160,6 @@ class OrganizaApp {
         }
     }
 
-    /**
-     * Çevrimiçi / Çevrimdışı Durum Göstergesi
-     */
     bindNetworkStatus() {
         const updateStatus = () => {
             const badge = document.getElementById('network-status');
@@ -199,14 +177,11 @@ class OrganizaApp {
         updateStatus();
     }
 
-    /**
-     * PWA Kurulum Olayları (Android beforeinstallprompt & iOS Rehberi)
-     */
     bindPWAInstall() {
         const installBtn = document.getElementById('pwa-install-btn');
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
-        if (isStandalone) return; // Zaten yüklüyse gösterme
+        if (isStandalone) return;
 
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
@@ -230,7 +205,6 @@ class OrganizaApp {
             this.showToast('ORGANİZA cihazınıza başarıyla yüklendi!', 'success');
         });
 
-        // iOS Safari kontrolü (İlk ziyarette bir kez bilgilendirme butonu göster)
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
         if (isIOS && !isStandalone) {
             installBtn.classList.remove('hidden');
@@ -239,9 +213,6 @@ class OrganizaApp {
         }
     }
 
-    /**
-     * Service Worker Kaydı (Göreceli Yol ile GitHub Pages Uyumlu)
-     */
     registerServiceWorker() {
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
@@ -261,32 +232,22 @@ class OrganizaApp {
         }
     }
 
-    /**
-     * Tüm Form ve Buton Olaylarını Bağlar
-     */
     bindFormsAndModals() {
         document.getElementById('modal-backdrop').addEventListener('click', () => this.closeModals());
-
-        // Örnek Organizasyon Yükle
         document.getElementById('btn-load-sample').addEventListener('click', () => this.createSampleOrganization());
-
-        // Yeni Organizasyon
         document.getElementById('btn-new-org').addEventListener('click', () => this.openOrgModal());
         document.getElementById('form-org').addEventListener('submit', (e) => this.saveOrganizationForm(e));
 
-        // Katılımcı Ekleme
         document.getElementById('btn-add-participant').addEventListener('click', () => {
             if (!this.state.activeOrgId) return this.showToast('Önce organizasyon seçin.', 'warning');
             this.openParticipantModal();
         });
         document.getElementById('form-participant').addEventListener('submit', (e) => this.saveParticipantForm(e));
 
-        // Katılımcı Filtreleri
         ['filter-search', 'filter-institution', 'filter-group', 'filter-status', 'filter-sort'].forEach(id => {
             document.getElementById(id).addEventListener('input', () => this.renderParticipantsTable());
         });
 
-        // Toplu Seçim
         document.getElementById('select-all-participants').addEventListener('change', (e) => {
             const checkboxes = document.querySelectorAll('.part-row-checkbox');
             checkboxes.forEach(cb => {
@@ -297,7 +258,6 @@ class OrganizaApp {
             this.updateBulkActionBar();
         });
 
-        // Toplu Masa Atama
         document.getElementById('btn-bulk-assign').addEventListener('click', async () => {
             const tableId = document.getElementById('bulk-assign-table-select').value;
             if (!tableId) return;
@@ -308,7 +268,6 @@ class OrganizaApp {
             this.updateBulkActionBar();
         });
 
-        // Toplu Silme
         document.getElementById('btn-bulk-delete').addEventListener('click', async () => {
             const count = this.state.selectedParticipantIds.size;
             if (count === 0) return;
@@ -327,7 +286,6 @@ class OrganizaApp {
             this.showToast(`${count} katılımcı silindi.`, 'success');
         });
 
-        // Excel & Toplu Yapıştır & Gruplar
         document.getElementById('btn-import-excel').addEventListener('click', () => {
             if (!this.state.activeOrgId) return this.showToast('Önce organizasyon seçin.', 'warning');
             document.getElementById('excel-file-input').value = '';
@@ -369,7 +327,6 @@ class OrganizaApp {
             this.showToast('Yeni grup eklendi.', 'success');
         });
 
-        // Salon Masa ve Alan Ekleme
         document.getElementById('btn-add-table').addEventListener('click', () => {
             if (!this.state.activeOrgId) return this.showToast('Önce organizasyon seçin.', 'warning');
             document.getElementById('new-table-number').value = this.state.tables.length + 1;
@@ -387,7 +344,6 @@ class OrganizaApp {
                 return this.showToast('Geçerli bir masa numarası ve kapasite girin.', 'error');
             }
 
-            // Masa boyutlarını türe göre ayarla
             let width = 105;
             let height = 105;
             if (type === 'rectangle' || type === 'protocol') {
@@ -450,7 +406,6 @@ class OrganizaApp {
             this.showToast(`${label} alanı eklendi.`, 'success');
         });
 
-        // Otomatik Yerleştirme Modalı
         document.getElementById('btn-auto-seat').addEventListener('click', () => {
             if (!this.state.activeOrgId) return this.showToast('Önce organizasyon seçin.', 'warning');
             const sel = document.getElementById('auto-seat-protocol-tables');
@@ -467,7 +422,6 @@ class OrganizaApp {
             await seating.executeAutoSeating(protoIds);
         });
 
-        // Hızlı Sorgulama Sekmeleri ve Arama
         document.querySelectorAll('.lookup-tab').forEach(tab => {
             tab.addEventListener('click', () => {
                 document.querySelectorAll('.lookup-tab').forEach(t => t.classList.remove('active'));
@@ -486,7 +440,6 @@ class OrganizaApp {
             this.performTableLookup(e.target.value);
         });
 
-        // Yedekleme ve Geri Yükleme
         document.getElementById('btn-create-backup').addEventListener('click', async () => {
             const backup = await db.exportFullBackup();
             const jsonStr = JSON.stringify(backup, null, 2);
@@ -565,15 +518,11 @@ class OrganizaApp {
         }
     }
 
-    /**
-     * Kontrol Paneli İstatistiklerini Gerçek Verilerden Hesaplar
-     */
     async updateStats() {
         const allOrgs = await db.getAll('organizations');
         const allParticipants = await db.getAll('participants');
         const allTables = await db.getAll('tables');
 
-        // Aktif organizasyon varsa onun detaylarını, yoksa genel toplamları hesapla
         const targetParts = this.state.activeOrgId ? this.state.participants : allParticipants;
         const targetTables = this.state.activeOrgId ? this.state.tables : allTables;
 
@@ -623,9 +572,6 @@ class OrganizaApp {
         updatedBox.innerHTML = renderList(byUpdated);
     }
 
-    /**
-     * Organizasyon Listesini Render Eder
-     */
     renderOrganizations() {
         const container = document.getElementById('organizations-list');
         container.innerHTML = '';
@@ -773,25 +719,19 @@ class OrganizaApp {
         this.showToast('Organizasyon silindi.', 'success');
     }
 
-    /**
-     * Katılımcı Tablosunu Filtreleyip Sıralayarak Render Eder
-     */
     renderParticipantsTable() {
         const tbody = document.getElementById('participants-tbody');
         const emptyEl = document.getElementById('participants-empty');
         if (!tbody) return;
 
-        // Kurum filtresini güncelle
         const instSelect = document.getElementById('filter-institution');
         const currentInst = instSelect.value;
         const institutions = [...new Set(this.state.participants.map(p => p.institution).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr-TR'));
         instSelect.innerHTML = '<option value="">Tüm Kurumlar</option>' + institutions.map(i => `<option value="${this.escapeHtml(i)}" ${i === currentInst ? 'selected' : ''}>${this.escapeHtml(i)}</option>`).join('');
 
-        // Toplu masa atama seçicisini güncelle
         const bulkTableSel = document.getElementById('bulk-assign-table-select');
         bulkTableSel.innerHTML = '<option value="">Masaya Ata...</option>' + this.state.tables.map(t => `<option value="${t.id}">Masa ${this.escapeHtml(t.number)}</option>`).join('');
 
-        // Filtre değerleri
         const search = document.getElementById('filter-search').value.toLocaleLowerCase('tr-TR');
         const filterInst = instSelect.value;
         const filterGroup = document.getElementById('filter-group').value;
@@ -808,7 +748,6 @@ class OrganizaApp {
             return true;
         });
 
-        // Sıralama
         list.sort((a, b) => {
             if (sortBy === 'name-asc') return `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, 'tr-TR');
             if (sortBy === 'name-desc') return `${b.firstName} ${b.lastName}`.localeCompare(`${a.firstName} ${a.lastName}`, 'tr-TR');
@@ -828,7 +767,6 @@ class OrganizaApp {
         }
         emptyEl.classList.add('hidden');
 
-        // Performans için DocumentFragment kullanımı (500-1000+ satır için)
         const frag = document.createDocumentFragment();
         for (const p of list) {
             const group = this.getGroupById(p.groupId);
@@ -944,9 +882,6 @@ class OrganizaApp {
         this.showToast('Katılımcı kaydedildi.', 'success');
     }
 
-    /**
-     * Toplu Yapıştır İşlemi
-     */
     async processBulkPaste() {
         const raw = document.getElementById('bulk-paste-textarea').value.trim();
         const defaultGroupId = document.getElementById('bulk-paste-default-group').value;
@@ -961,7 +896,6 @@ class OrganizaApp {
             let firstName = cols[0] || '';
             let lastName = cols[1] || '';
 
-            // Tek sütunda "Ad Soyad" girilmişse ayır
             if (firstName && !lastName && firstName.includes(' ')) {
                 const parts = firstName.split(/\s+/);
                 lastName = parts.pop();
@@ -1006,9 +940,6 @@ class OrganizaApp {
         this.showToast(`${newParticipants.length} katılımcı eklendi.`, 'success');
     }
 
-    /**
-     * Grup Seçicileri ve Grup Yönetim Modalı
-     */
     populateGroupSelects() {
         const selects = ['part-group', 'bulk-paste-default-group'];
         const options = this.state.groups.map(g => `<option value="${g.id}">${this.escapeHtml(g.name)}</option>`).join('');
@@ -1060,9 +991,6 @@ class OrganizaApp {
         }
     }
 
-    /**
-     * Hızlı Kişi ve Masa Sorgulama Ekranı
-     */
     populateLookupTables() {
         const sel = document.getElementById('lookup-table-select');
         if (!sel) return;
@@ -1141,9 +1069,6 @@ class OrganizaApp {
         `;
     }
 
-    /**
-     * İsteğe Bağlı Örnek Organizasyon Oluşturucu
-     */
     async createSampleOrganization() {
         const orgId = 'org-sample-' + Date.now();
         const now = new Date().toISOString();
@@ -1193,9 +1118,6 @@ class OrganizaApp {
         this.showToast('Örnek organizasyon başarıyla oluşturuldu.', 'success');
     }
 
-    /**
-     * Modal ve Bildirim Yardımcıları
-     */
     openModal(modalId) {
         document.getElementById('modal-backdrop').classList.remove('hidden');
         document.getElementById(modalId).classList.remove('hidden');
