@@ -1,8 +1,4 @@
-/**
- * ORGANİZA - IndexedDB Kalıcı Veri Yönetimi
- * Sürüm: 1.0.0
- */
-
+/* ORGANIZA DB */
 const DB_NAME = 'OrganizaDB';
 const DB_VERSION = 1;
 
@@ -19,9 +15,6 @@ class OrganizaDatabase {
         ];
     }
 
-    /**
-     * Veritabanını başlatır ve gerekli object store'ları oluşturur
-     */
     async init() {
         return new Promise((resolve, reject) => {
             if (!window.indexedDB) {
@@ -32,42 +25,29 @@ class OrganizaDatabase {
             const request = indexedDB.open(DB_NAME, DB_VERSION);
 
             request.onerror = (event) => {
-                console.error('IndexedDB Hatası:', event.target.error);
                 reject(new Error('Veritabanı açılamadı: ' + (event.target.error?.message || 'Bilinmeyen hata')));
             };
 
             request.onupgradeneeded = (event) => {
                 const db = event.target.result;
-
-                // Organizasyonlar
                 if (!db.objectStoreNames.contains('organizations')) {
                     db.createObjectStore('organizations', { keyPath: 'id' });
                 }
-
-                // Katılımcılar
                 if (!db.objectStoreNames.contains('participants')) {
                     const partStore = db.createObjectStore('participants', { keyPath: 'id' });
                     partStore.createIndex('orgId', 'orgId', { unique: false });
                 }
-
-                // Masalar
                 if (!db.objectStoreNames.contains('tables')) {
                     const tableStore = db.createObjectStore('tables', { keyPath: 'id' });
                     tableStore.createIndex('orgId', 'orgId', { unique: false });
                 }
-
-                // Salon Alanları (Sahne, Giriş vb.)
                 if (!db.objectStoreNames.contains('zones')) {
                     const zoneStore = db.createObjectStore('zones', { keyPath: 'id' });
                     zoneStore.createIndex('orgId', 'orgId', { unique: false });
                 }
-
-                // Gruplar
                 if (!db.objectStoreNames.contains('groups')) {
                     db.createObjectStore('groups', { keyPath: 'id' });
                 }
-
-                // Ayarlar
                 if (!db.objectStoreNames.contains('settings')) {
                     db.createObjectStore('settings', { keyPath: 'key' });
                 }
@@ -81,9 +61,6 @@ class OrganizaDatabase {
         });
     }
 
-    /**
-     * Kayıt durumu göstergesini günceller
-     */
     setSaveIndicator(state) {
         const badge = document.getElementById('save-status');
         const text = document.getElementById('save-status-text');
@@ -98,9 +75,6 @@ class OrganizaDatabase {
         }
     }
 
-    /**
-     * Varsayılan gruplar yoksa ekler
-     */
     async ensureDefaultGroups() {
         const existing = await this.getAll('groups');
         if (existing.length === 0) {
@@ -110,16 +84,13 @@ class OrganizaDatabase {
         }
     }
 
-    /**
-     * Genel Tekil Kayıt Ekleme/Güncelleme
-     */
     async put(storeName, data) {
         this.setSaveIndicator('saving');
         return new Promise((resolve, reject) => {
             try {
                 const tx = this.db.transaction(storeName, 'readwrite');
                 const store = tx.objectStore(storeName);
-                const req = store.put(data);
+                store.put(data);
 
                 tx.oncomplete = () => {
                     setTimeout(() => this.setSaveIndicator('saved'), 150);
@@ -127,7 +98,7 @@ class OrganizaDatabase {
                 };
                 tx.onerror = (e) => {
                     this.setSaveIndicator('saved');
-                    reject(new Error('Kayıt hatası (Depolama kotası dolmuş olabilir): ' + e.target.error?.message));
+                    reject(new Error('Kayıt hatası: ' + e.target.error?.message));
                 };
             } catch (err) {
                 this.setSaveIndicator('saved');
@@ -136,9 +107,6 @@ class OrganizaDatabase {
         });
     }
 
-    /**
-     * Toplu Kayıt Ekleme/Güncelleme
-     */
     async putMany(storeName, items) {
         if (!items || items.length === 0) return;
         this.setSaveIndicator('saving');
@@ -164,9 +132,6 @@ class OrganizaDatabase {
         });
     }
 
-    /**
-     * Tüm Kayıtları Getir
-     */
     async getAll(storeName) {
         return new Promise((resolve, reject) => {
             const tx = this.db.transaction(storeName, 'readonly');
@@ -177,9 +142,6 @@ class OrganizaDatabase {
         });
     }
 
-    /**
-     * Organizasyon ID'sine Göre Kayıtları Getir
-     */
     async getByOrgId(storeName, orgId) {
         if (!orgId) return [];
         return new Promise((resolve, reject) => {
@@ -192,9 +154,6 @@ class OrganizaDatabase {
         });
     }
 
-    /**
-     * Tekil Kayıt Sil
-     */
     async delete(storeName, id) {
         this.setSaveIndicator('saving');
         return new Promise((resolve, reject) => {
@@ -209,9 +168,6 @@ class OrganizaDatabase {
         });
     }
 
-    /**
-     * Bir Mağazayı Tamamen Temizle
-     */
     async clearStore(storeName) {
         return new Promise((resolve, reject) => {
             const tx = this.db.transaction(storeName, 'readwrite');
@@ -222,9 +178,6 @@ class OrganizaDatabase {
         });
     }
 
-    /**
-     * Bir Organizasyonu Tüm Bağlı Verileriyle Sil
-     */
     async deleteOrganizationCascade(orgId) {
         const parts = await this.getByOrgId('participants', orgId);
         const tables = await this.getByOrgId('tables', orgId);
@@ -236,11 +189,8 @@ class OrganizaDatabase {
         await this.delete('organizations', orgId);
     }
 
-    /**
-     * Tam Sistem Yedeği Oluştur
-     */
     async exportFullBackup() {
-        const backup = {
+        return {
             app: 'ORGANIZA',
             version: '1.0.0',
             exportedAt: new Date().toISOString(),
@@ -253,12 +203,8 @@ class OrganizaDatabase {
                 settings: await this.getAll('settings')
             }
         };
-        return backup;
     }
 
-    /**
-     * Yedek Dosyasını Doğrula
-     */
     validateBackup(parsed) {
         if (!parsed || typeof parsed !== 'object') return false;
         if (parsed.app !== 'ORGANIZA' || !parsed.version || !parsed.data) return false;
@@ -269,30 +215,22 @@ class OrganizaDatabase {
         return true;
     }
 
-    /**
-     * Yedekten Geri Yükle
-     * @param {Object} backupData 
-     * @param {String} mode - 'replace' veya 'merge'
-     */
     async restoreBackup(backupData, mode = 'replace') {
         if (!this.validateBackup(backupData)) {
             throw new Error('Geçersiz veya bozuk ORGANİZA yedek dosyası.');
         }
 
         const stores = ['organizations', 'participants', 'tables', 'zones', 'groups', 'settings'];
-
         if (mode === 'replace') {
             for (const s of stores) {
                 await this.clearStore(s);
             }
         }
-
         for (const s of stores) {
             if (Array.isArray(backupData.data[s])) {
                 await this.putMany(s, backupData.data[s]);
             }
         }
-
         await this.ensureDefaultGroups();
     }
 }
