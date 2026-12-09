@@ -1,18 +1,14 @@
-/**
- * ORGANİZA - Service Worker
- * Çevrimdışı çalışma ve sürüm kontrolü sağlar.
- */
-
-const CACHE_NAME = 'organiza-cache-v1.0.4';
+/* ORGANIZA SW */
+const CACHE_NAME = 'organiza-cache-v1.0.5';
 
 const STATIC_ASSETS = [
     './',
     './index.html',
-    './style.css?v=4',
-    './database.js?v=4',
-    './seating.js?v=4',
-    './export.js?v=4',
-    './app.js?v=4',
+    './style.css?v=5',
+    './database.js?v=5',
+    './seating.js?v=5',
+    './export.js?v=5',
+    './app.js?v=5',
     './manifest.json',
     './assets/icon-192.svg',
     './assets/icon-512.svg'
