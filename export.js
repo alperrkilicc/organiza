@@ -1,8 +1,4 @@
-/**
- * ORGANİZA - Raporlama, PDF/Yazdırma ve Excel (CSV/XLS) İçe/Dışa Aktarım Modülü
- * Tamamen yerel tarayıcı API'leri kullanır, harici CDN gerektirmez.
- */
-
+/* ORGANIZA EXPORT */
 class ExportImportManager {
     constructor() {
         this.parsedRows = [];
@@ -22,9 +18,6 @@ class ExportImportManager {
         }
     }
 
-    /**
-     * Yüklenen Excel/CSV dosyasını okur ve sütunları çözümler
-     */
     async handleFileSelect(event) {
         const file = event.target.files[0];
         if (!file) return;
@@ -37,11 +30,9 @@ class ExportImportManager {
                 const text = await this.readTextFileWithEncoding(file);
                 rows = this.parseCSV(text);
             } else if (ext === 'xls' || ext === 'xlsx') {
-                // Önce HTML/XML tabanlı XLS veya ZIP tabanlı XLSX kontrolü
                 const buffer = await file.arrayBuffer();
                 const uint8 = new Uint8Array(buffer);
 
-                // ZIP imzası (PK\x03\x04) varsa gerçek XLSX dosyasıdır
                 if (uint8[0] === 0x50 && uint8[1] === 0x4B) {
                     rows = await this.parseNativeXLSX(buffer);
                 } else {
@@ -64,19 +55,14 @@ class ExportImportManager {
 
             this.renderColumnMapper();
         } catch (err) {
-            console.error(err);
             app.showToast('Dosya okunurken hata oluştu: ' + err.message, 'error');
         }
     }
 
-    /**
-     * Türkçe karakterleri (UTF-8 / Windows-1254) bozmadan metin okur
-     */
     async readTextFileWithEncoding(file) {
         const buffer = await file.arrayBuffer();
         const utf8Decoder = new TextDecoder('utf-8', { fatal: false });
         let text = utf8Decoder.decode(buffer);
-        // Eğer bozuk karakter () varsa Windows-1254 (Türkçe ANSI) ile tekrar dene
         if (text.includes('\uFFFD')) {
             const trDecoder = new TextDecoder('windows-1254');
             text = trDecoder.decode(buffer);
@@ -84,14 +70,10 @@ class ExportImportManager {
         return text;
     }
 
-    /**
-     * CSV ve Noktalı Virgüllü metinleri ayrıştırır
-     */
     parseCSV(text) {
         const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
         if (lines.length === 0) return [];
 
-        // Ayırıcıyı otomatik algıla (; veya , veya \t)
         const firstLine = lines[0];
         const delimiter = firstLine.includes(';') ? ';' : (firstLine.includes('\t') ? '\t' : ',');
 
@@ -116,9 +98,6 @@ class ExportImportManager {
         });
     }
 
-    /**
-     * HTML tablosu veya Excel XML formatındaki dosyaları ayrıştırır
-     */
     parseHTMLorXMLTable(text) {
         const parser = new DOMParser();
         const doc = parser.parseFromString(text, 'text/html');
@@ -129,9 +108,6 @@ class ExportImportManager {
         return [];
     }
 
-    /**
-     * Harici kütüphane gerektirmeden yerel tarayıcı DecompressionStream API ile .xlsx (OpenXML) okur
-     */
     async parseNativeXLSX(arrayBuffer) {
         const entries = await this.unzipEntries(new Uint8Array(arrayBuffer));
         const sharedStringsXml = entries['xl/sharedStrings.xml'];
@@ -190,9 +166,6 @@ class ExportImportManager {
         return Math.max(0, index - 1);
     }
 
-    /**
-     * ZIP (XLSX) içerisindeki XML dosyalarını yerel DecompressionStream ile çıkarır
-     */
     async unzipEntries(uint8) {
         const view = new DataView(uint8.buffer);
         let offset = 0;
@@ -223,9 +196,7 @@ class ExportImportManager {
                         writer.close();
                         const resp = new Response(ds.readable);
                         files[fileName] = await resp.text();
-                    } catch (e) {
-                        // Sıkıştırma akışı hatası durumunda atla
-                    }
+                    } catch (e) {}
                 }
             }
             offset = dataStart + compSize;
@@ -233,9 +204,6 @@ class ExportImportManager {
         return files;
     }
 
-    /**
-     * Sütun eşleştirme arayüzünü oluşturur
-     */
     renderColumnMapper() {
         const area = document.getElementById('excel-mapping-area');
         const grid = document.getElementById('excel-mapping-grid');
@@ -254,7 +222,6 @@ class ExportImportManager {
 
         grid.innerHTML = '';
         fields.forEach(f => {
-            // Otomatik sütun tahmini
             let matchedIdx = -1;
             this.headers.forEach((h, idx) => {
                 const lower = h.toLocaleLowerCase('tr-TR');
@@ -286,9 +253,6 @@ class ExportImportManager {
         this.generateImportPreview();
     }
 
-    /**
-     * Eşleştirme sonuçlarını doğrular, mükerrer ve hatalı satırları işaretler
-     */
     generateImportPreview() {
         const mapping = {};
         document.querySelectorAll('.excel-map-select').forEach(sel => {
@@ -347,7 +311,6 @@ class ExportImportManager {
                 batchNames.add(fullKey);
             }
 
-            // Grup eşleştirme
             let matchedGroup = app.state.groups.find(g => g.name.toLocaleLowerCase('tr-TR') === groupName.toLocaleLowerCase('tr-TR'));
             if (!matchedGroup) matchedGroup = app.state.groups.find(g => g.id === 'grp-misafir') || app.state.groups[0];
 
@@ -397,9 +360,6 @@ class ExportImportManager {
         }
     }
 
-    /**
-     * Doğrulanmış katılımcıları veritabanına kaydeder
-     */
     async confirmImport() {
         if (this.mappedParticipants.length === 0) return;
 
@@ -414,9 +374,6 @@ class ExportImportManager {
         app.showToast(`${this.mappedParticipants.length} katılımcı başarıyla içe aktarıldı.`, 'success');
     }
 
-    /**
-     * Rapor verilerini hazırlar ve PDF (Yazdır) veya Excel (.xls) olarak dışa aktarır
-     */
     exportReport(reportType, format) {
         const org = app.getActiveOrg();
         if (!org) {
@@ -524,9 +481,6 @@ class ExportImportManager {
         }
     }
 
-    /**
-     * UTF-8 Türkçe karakter destekli, Excel'de doğrudan açılıp düzenlenebilen .xls dosyası indirir
-     */
     downloadExcelHTML(org, title, headers, rows) {
         let html = `
             <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
@@ -551,9 +505,6 @@ class ExportImportManager {
         app.showToast('Excel dosyası indirildi.', 'success');
     }
 
-    /**
-     * Türkçe karakterleri kusursuz destekleyen Yazdır / PDF kaydetme penceresi açar
-     */
     openPrintWindow(org, title, headers, rows) {
         const printWin = window.open('', '_blank');
         if (!printWin) {
@@ -601,9 +552,6 @@ class ExportImportManager {
         printWin.document.close();
     }
 
-    /**
-     * 2B Salon Yerleşim Planını vektörel SVG olarak PDF / Yazdırma penceresine aktarır
-     */
     printVisualPlan() {
         const org = app.getActiveOrg();
         if (!org) {
@@ -615,7 +563,6 @@ class ExportImportManager {
         const h = 800;
         let svgElements = '';
 
-        // Alanları SVG'ye ekle
         for (const z of app.state.zones) {
             const zx = z.xRatio * w;
             const zy = z.yRatio * h;
@@ -627,7 +574,6 @@ class ExportImportManager {
             `;
         }
 
-        // Masaları ve koltukları SVG'ye ekle
         for (const t of app.state.tables) {
             const tx = t.xRatio * w;
             const ty = t.yRatio * h;
