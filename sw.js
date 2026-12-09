@@ -3,22 +3,21 @@
  * Çevrimdışı çalışma ve sürüm kontrolü sağlar.
  */
 
-const CACHE_NAME = 'organiza-cache-v1.0.2';
+const CACHE_NAME = 'organiza-cache-v1.0.4';
 
 const STATIC_ASSETS = [
     './',
     './index.html',
-    './style.css',
-    './database.js',
-    './seating.js',
-    './export.js',
-    './app.js',
+    './style.css?v=4',
+    './database.js?v=4',
+    './seating.js?v=4',
+    './export.js?v=4',
+    './app.js?v=4',
     './manifest.json',
     './assets/icon-192.svg',
     './assets/icon-512.svg'
 ];
 
-// Kurulum: Statik dosyaları önbelleğe al
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
@@ -28,7 +27,6 @@ self.addEventListener('install', (event) => {
     self.skipWaiting();
 });
 
-// Etkinleştirme: Eski önbellek sürümlerini temizle
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) => {
@@ -44,7 +42,6 @@ self.addEventListener('activate', (event) => {
     self.clients.claim();
 });
 
-// Ağ İstekleri: Önce Önbellek, Yoksa Ağ (Cache-First, Network Fallback)
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
 
@@ -64,7 +61,6 @@ self.addEventListener('fetch', (event) => {
                     return networkResponse;
                 })
                 .catch(() => {
-                    // Çevrimdışı ve sayfa isteği ise index.html döndür
                     if (event.request.mode === 'navigate') {
                         return caches.match('./index.html');
                     }
