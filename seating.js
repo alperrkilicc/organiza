@@ -1,7 +1,4 @@
-/**
- * ORGANİZA - Etkileşimli 2B Salon ve Masa Planlama Motoru
- */
-
+/* ORGANIZA SEATING */
 class SeatingManager {
     constructor() {
         this.stageWidth = 1200;
