@@ -16,7 +16,6 @@ class SeatingManager {
      * Etkinlikler ve dinleyicileri başlatır
      */
     init() {
-        const container = document.getElementById('hall-canvas-container');
         const stage = document.getElementById('hall-stage');
 
         // Yakınlaştırma / Uzaklaştırma
@@ -183,6 +182,45 @@ class SeatingManager {
     }
 
     /**
+     * Masa türüne ve kapasitesine göre koltuk koordinatlarını hesaplar
+     */
+    calculateSeatPositions(table, width, height) {
+        const count = Math.max(1, parseInt(table.capacity, 10) || 1);
+        const positions = [];
+        const cx = width / 2;
+        const cy = height / 2;
+        const offset = 15;
+
+        if (table.type === 'round') {
+            const rx = cx + offset;
+            const ry = cy + offset;
+            for (let i = 0; i < count; i++) {
+                const angle = (2 * Math.PI * i) / count - Math.PI / 2;
+                positions.push({
+                    x: cx + rx * Math.cos(angle),
+                    y: cy + ry * Math.sin(angle)
+                });
+            }
+        } else {
+            // Dikdörtgen, kare ve protokol masaları için çevre dağıtımı
+            const perimeter = 2 * (width + height);
+            for (let i = 0; i < count; i++) {
+                const d = (perimeter * i) / count;
+                if (d < width) {
+                    positions.push({ x: d, y: -offset });
+                } else if (d < width + height) {
+                    positions.push({ x: width + offset, y: d - width });
+                } else if (d < 2 * width + height) {
+                    positions.push({ x: width - (d - width - height), y: height + offset });
+                } else {
+                    positions.push({ x: -offset, y: height - (d - 2 * width - height) });
+                }
+            }
+        }
+        return positions;
+    }
+
+    /**
      * 2B Salon tuvalindeki masaları ve alanları çizer
      */
     renderStage() {
@@ -193,11 +231,11 @@ class SeatingManager {
         for (const zone of app.state.zones) {
             const zEl = document.createElement('div');
             zEl.className = 'hall-zone';
+            zEl.dataset.zoneId = zone.id;
             if (this.selectedElement?.type === 'zone' && this.selectedElement.id === zone.id) {
                 zEl.classList.add('selected');
             }
 
-            // Oransal koordinatları (0-1) piksele dönüştür
             const left = zone.xRatio * this.stageWidth;
             const top = zone.yRatio * this.stageHeight;
             const width = zone.wRatio * this.stageWidth;
@@ -209,17 +247,20 @@ class SeatingManager {
             zEl.style.height = `${height}px`;
             zEl.textContent = zone.label;
 
-            // Sürükleme başlat
             const startZoneDrag = (clientX, clientY) => {
                 this.selectedElement = { type: 'zone', id: zone.id };
                 this.dragState = {
                     type: 'zone',
                     id: zone.id,
+                    element: zEl,
                     startX: clientX,
                     startY: clientY,
                     origLeft: left,
-                    origTop: top
+                    origTop: top,
+                    moved: false
                 };
+                document.querySelectorAll('.hall-table, .hall-zone').forEach(el => el.classList.remove('selected'));
+                zEl.classList.add('selected');
                 this.renderInspector();
             };
 
@@ -230,9 +271,10 @@ class SeatingManager {
             zEl.addEventListener('touchstart', (e) => {
                 if (e.touches.length === 1) {
                     e.stopPropagation();
+                    e.preventDefault();
                     startZoneDrag(e.touches[0].clientX, e.touches[0].clientY);
                 }
-            }, { passive: true });
+            }, { passive: false });
 
             stage.appendChild(zEl);
         }
@@ -241,6 +283,7 @@ class SeatingManager {
         for (const table of app.state.tables) {
             const tEl = document.createElement('div');
             tEl.className = 'hall-table';
+            tEl.dataset.tableId = table.id;
             if (this.selectedElement?.type === 'table' && this.selectedElement.id === table.id) {
                 tEl.classList.add('selected');
             }
@@ -256,7 +299,6 @@ class SeatingManager {
             tEl.style.height = `${height}px`;
             tEl.style.transform = `rotate(${table.rotation || 0}deg)`;
 
-            // Masadaki katılımcıları bul
             const seatedParts = app.state.participants.filter(p => p.tableId === table.id);
 
             const bodyEl = document.createElement('div');
@@ -287,7 +329,6 @@ class SeatingManager {
                     seatEl.title = `Koltuk ${seatNum}: Boş`;
                 }
 
-                // Koltuğa tıklama (Mobil atama veya koltuk detayı)
                 seatEl.addEventListener('click', (e) => {
                     e.stopPropagation();
                     if (this.mobileSelectedParticipantId) {
@@ -306,12 +347,15 @@ class SeatingManager {
                 this.dragState = {
                     type: 'table',
                     id: table.id,
+                    element: tEl,
                     startX: clientX,
                     startY: clientY,
                     origLeft: left,
                     origTop: top,
                     moved: false
                 };
+                document.querySelectorAll('.hall-table, .hall-zone').forEach(el => el.classList.remove('selected'));
+                tEl.classList.add('selected');
                 this.renderInspector();
             };
 
@@ -323,11 +367,13 @@ class SeatingManager {
             tEl.addEventListener('touchstart', (e) => {
                 if (e.touches.length === 1) {
                     e.stopPropagation();
+                    if (!this.mobileSelectedParticipantId) {
+                        e.preventDefault();
+                    }
                     startTableDrag(e.touches[0].clientX, e.touches[0].clientY);
                 }
-            }, { passive: true });
+            }, { passive: false });
 
-            // Masaya tıklama (Mobil seçim aktifse doğrudan masaya ata)
             tEl.addEventListener('click', (e) => {
                 e.stopPropagation();
                 if (this.mobileSelectedParticipantId) {
@@ -335,13 +381,11 @@ class SeatingManager {
                 }
             });
 
-            // Çift tıklama ile koltuk listesi modalını aç
             tEl.addEventListener('dblclick', (e) => {
                 e.stopPropagation();
                 this.openTableSeatsModal(table.id);
             });
 
-            // Masaüstü Drag & Drop ile Katılımcı Bırakma
             tEl.addEventListener('dragover', (e) => {
                 e.preventDefault();
                 tEl.classList.add('drag-over');
@@ -363,62 +407,7 @@ class SeatingManager {
     }
 
     /**
-     * Masa tipine ve kapasitesine göre koltukların x, y merkez koordinatlarını hesaplar
-     */
-    calculateSeatPositions(table, w, h) {
-        const cap = Math.max(1, parseInt(table.capacity, 10) || 1);
-        const coords = [];
-        const offset = 14;
-
-        if (table.type === 'round') {
-            const cx = w / 2;
-            const cy = h / 2;
-            const rx = (w / 2) + offset;
-            const ry = (h / 2) + offset;
-
-            for (let i = 0; i < cap; i++) {
-                const angle = (2 * Math.PI * i) / cap - Math.PI / 2;
-                coords.push({
-                    x: cx + rx * Math.cos(angle),
-                    y: cy + ry * Math.sin(angle)
-                });
-            }
-        } else if (table.type === 'protocol') {
-            // Protokol masasında koltuklar tek tarafta (sahneye dönük) veya ağırlıklı tek tarafta dizilir
-            const step = w / (cap + 1);
-            for (let i = 0; i < cap; i++) {
-                coords.push({
-                    x: step * (i + 1),
-                    y: h + offset
-                });
-            }
-        } else {
-            // Kare, Dikdörtgen ve Özel masalar: 4 kenara dengeli dağıtım
-            const perimeter = 2 * (w + h);
-            const step = perimeter / cap;
-
-            for (let i = 0; i < cap; i++) {
-                let dist = i * step + (step / 2);
-                if (dist < w) {
-                    // Üst kenar
-                    coords.push({ x: dist, y: -offset });
-                } else if (dist < w + h) {
-                    // Sağ kenar
-                    coords.push({ x: w + offset, y: dist - w });
-                } else if (dist < 2 * w + h) {
-                    // Alt kenar
-                    coords.push({ x: w - (dist - (w + h)), y: h + offset });
-                } else {
-                    // Sol kenar
-                    coords.push({ x: -offset, y: h - (dist - (2 * w + h)) });
-                }
-            }
-        }
-        return coords;
-    }
-
-    /**
-     * Sürükleme hareketi (requestAnimationFrame ile akıcı güncelleme)
+     * Sürükleme hareketi (DOM üzerinde doğrudan akıcı konum güncelleme)
      */
     handleDragMove(e) {
         if (!this.dragState) return;
@@ -436,19 +425,22 @@ class SeatingManager {
         const newLeft = Math.max(0, Math.min(this.stageWidth - 40, this.dragState.origLeft + dx));
         const newTop = Math.max(0, Math.min(this.stageHeight - 40, this.dragState.origTop + dy));
 
+        if (this.dragState.element) {
+            this.dragState.element.style.left = `${newLeft}px`;
+            this.dragState.element.style.top = `${newTop}px`;
+        }
+
         if (this.dragState.type === 'table') {
             const table = app.state.tables.find(t => t.id === this.dragState.id);
             if (table) {
                 table.xRatio = Number((newLeft / this.stageWidth).toFixed(4));
                 table.yRatio = Number((newTop / this.stageHeight).toFixed(4));
-                this.renderStage();
             }
         } else if (this.dragState.type === 'zone') {
             const zone = app.state.zones.find(z => z.id === this.dragState.id);
             if (zone) {
                 zone.xRatio = Number((newLeft / this.stageWidth).toFixed(4));
                 zone.yRatio = Number((newTop / this.stageHeight).toFixed(4));
-                this.renderStage();
             }
         }
     }
@@ -470,6 +462,7 @@ class SeatingManager {
                 if (zone) await db.put('zones', zone);
             }
             await app.touchActiveOrg();
+            this.renderStage();
         }
     }
 
@@ -618,7 +611,6 @@ class SeatingManager {
             return;
         }
 
-        // Uygun koltuk numarasını bul
         const takenSeats = new Set(seatedInTable.map(p => p.seatNumber));
         let targetSeat = preferredSeat;
 
@@ -759,7 +751,6 @@ class SeatingManager {
             listEl.appendChild(row);
         }
 
-        // Topluca başka masaya taşıma seçicisi
         const targetSelect = document.getElementById('move-all-target-table');
         targetSelect.innerHTML = '<option value="">Hedef Masa Seçin...</option>';
         app.state.tables.filter(t => t.id !== tableId).forEach(t => {
@@ -809,7 +800,6 @@ class SeatingManager {
 
     /**
      * Akıllı Otomatik Yerleştirme Algoritması
-     * Mevcut yerleşimleri bozmaz, grupları bir arada tutmaya çalışır ve protokol masalarına öncelik verir.
      */
     async executeAutoSeating(protocolTableIds = []) {
         const unseated = app.state.participants.filter(p => !p.tableId);
@@ -822,7 +812,6 @@ class SeatingManager {
             return;
         }
 
-        // Her masanın mevcut boş koltuklarını haritala
         const tableMap = new Map();
         for (const t of app.state.tables) {
             const occupants = app.state.participants.filter(p => p.tableId === t.id);
@@ -835,8 +824,6 @@ class SeatingManager {
         }
 
         const updatedParticipants = [];
-
-        // 1. Önce Protokol grubunu seçilen özel protokol masalarına yerleştir
         const protocolMembers = unseated.filter(p => p.groupId === 'grp-protokol');
         const otherMembers = unseated.filter(p => p.groupId !== 'grp-protokol');
 
@@ -854,7 +841,6 @@ class SeatingManager {
             }
         }
 
-        // Kalan yerleştirilmemişleri gruplara göre kümeler haline getir
         const remaining = [...protocolMembers.filter(p => !p.tableId), ...otherMembers];
         const byGroup = {};
         for (const p of remaining) {
@@ -863,11 +849,9 @@ class SeatingManager {
             byGroup[g].push(p);
         }
 
-        // Grup kümelerini boş koltuğu en uygun masalara blok olarak yerleştir
         for (const groupId of Object.keys(byGroup)) {
             const members = byGroup[groupId];
             for (const p of members) {
-                // Önce aynı gruptan kişilerin oturduğu ve boş yeri olan bir masa ara
                 let chosenSlot = null;
                 for (const [, slot] of tableMap) {
                     if (slot.freeSeats.length > 0) {
@@ -881,7 +865,6 @@ class SeatingManager {
                     }
                 }
 
-                // Bulunamazsa boş yeri olan ilk masayı seç
                 if (!chosenSlot) {
                     for (const [, slot] of tableMap) {
                         if (slot.freeSeats.length > 0) {
