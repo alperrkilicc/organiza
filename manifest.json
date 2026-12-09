@@ -1,0 +1,26 @@
+{
+"name": "ORGANİZA – Organizasyon ve Oturma Planı Yönetimi",
+"short_name": "ORGANİZA",
+"description": "Profesyonel organizasyon, katılımcı ve etkileşimli oturma planı yönetim uygulaması.",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"orientation": "any",
+"background_color": "#0f172a",
+"theme_color": "#0f172a",
+"lang": "tr",
+"icons": [
+{
+"src": "./assets/icon-192.svg",
+"sizes": "192x192",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+},
+{
+"src": "./assets/icon-512.svg",
+"sizes": "512x512",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+]
+}

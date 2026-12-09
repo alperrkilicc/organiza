@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ORGANİZA – Organizasyon ve Oturma Planı Yönetimi</title>
+    <meta name="description" content="Profesyonel organizasyon, katılımcı ve etkileşimli oturma planı yönetim uygulaması.">
+    <meta name="theme-color" content="#0f172a">
+    
+    <!-- iOS PWA Meta Etiketleri -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ORGANİZA">
+    <link rel="apple-touch-icon" href="./assets/icon-192.svg">
+
+    <!-- Web App Manifest -->
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg">
+
+    <!-- Stil Dosyası -->
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <!-- Üst Bilgi Çubuğu (Header) -->
+    <header class="app-header">
+        <div class="header-left">
+            <div class="brand">
+                <img src="./assets/icon-192.svg" alt="Organiza Logo" class="brand-logo">
+                <div>
+                    <h1 class="brand-title">ORGANİZA</h1>
+                    <span class="brand-subtitle" id="active-org-badge">Aktif Organizasyon Seçilmedi</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <!-- Otomatik Kayıt Durumu -->
+            <div id="save-status" class="status-badge status-saved" title="Veri Kayıt Durumu">
+                <span class="status-dot"></span>
+                <span id="save-status-text">Kaydedildi</span>
+            </div>
+
+            <!-- Çevrimiçi / Çevrimdışı Durumu -->
+            <div id="network-status" class="status-badge status-online" title="Ağ Bağlantı Durumu">
+                <span class="status-dot"></span>
+                <span id="network-status-text">Çevrimiçi</span>
+            </div>
+
+            <!-- PWA Kurulum Butonu -->
+            <button id="pwa-install-btn" class="btn btn-primary btn-sm hidden" aria-label="Ana Ekrana Ekle">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Uygulamayı Yükle</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Ana Uygulama Düzeni -->
+    <div class="app-layout">
+        <!-- Masaüstü Sol Navigasyon -->
+        <aside class="sidebar" id="desktop-sidebar">
+            <nav class="nav-menu">
+                <button class="nav-item active" data-view="dashboard">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    <span>Kontrol Paneli</span>
+                </button>
+                <button class="nav-item" data-view="organizations">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <span>Organizasyonlar</span>
+                </button>
+                <button class="nav-item" data-view="participants">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>Katılımcılar & Gruplar</span>
+                </button>
+                <button class="nav-item" data-view="seating">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span>Salon & Masa Planı</span>
+                </button>
+                <button class="nav-item" data-view="lookup">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <span>Hızlı Sorgulama</span>
+                </button>
+                <button class="nav-item" data-view="reports">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    <span>Raporlar & Çıktılar</span>
+                </button>
+                <button class="nav-item" data-view="settings">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <span>Yedekleme & Ayarlar</span>
+                </button>
+            </nav>
+
+            <!-- Aktif Organizasyon Hızlı Seçici -->
+            <div class="sidebar-footer">
+                <label for="global-org-select" class="text-xs font-semibold text-muted">ÇALIŞILAN ORGANİZASYON</label>
+                <select id="global-org-select" class="form-control form-control-sm mt-1">
+                    <option value="">Seçiniz...</option>
+                </select>
+            </div>
+        </aside>
+
+        <!-- Ana İçerik Alanı -->
+        <main class="main-content" id="main-content">
+            
+            <!-- 1. KONTROL PANELİ (DASHBOARD) -->
+            <section id="view-dashboard" class="view-section active">
+                <div class="section-header">
+                    <div>
+                        <h2>Kontrol Paneli</h2>
+                        <p class="text-muted">Tüm organizasyonların ve aktif etkinliğin genel durum özeti</p>
+                    </div>
+                    <div class="action-group">
+                        <button class="btn btn-secondary" id="btn-load-sample">
+                            <span>Örnek Organizasyon Yükle</span>
+                        </button>
+                        <button class="btn btn-primary" onclick="app.navigate('organizations'); app.openOrgModal();">
+                            <span>+ Yeni Organizasyon</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- İstatistik Kartları -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-label">Toplam Organizasyon</span>
+                        <span class="stat-value" id="stat-total-orgs">0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Toplam Katılımcı</span>
+                        <span class="stat-value" id="stat-total-participants">0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Toplam Masa</span>
+                        <span class="stat-value" id="stat-total-tables">0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Toplam Kapasite</span>
+                        <span class="stat-value" id="stat-total-capacity">0</span>
+                    </div>
+                    <div class="stat-card stat-success">
+                        <span class="stat-label">Yerleştirilen Kişi</span>
+                        <span class="stat-value" id="stat-seated-count">0</span>
+                    </div>
+                    <div class="stat-card stat-warning">
+                        <span class="stat-label">Yerleştirilmeyen Kişi</span>
+                        <span class="stat-value" id="stat-unseated-count">0</span>
+                    </div>
+                </div>
+
+                <!-- Hızlı İşlemler -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h3>Hızlı İşlemler</h3>
+                    </div>
+                    <div class="card-body quick-actions-grid">
+                        <button class="quick-action-btn" onclick="app.navigate('organizations'); app.openOrgModal();">
+                            <strong>Yeni Organizasyon Oluştur</strong>
+                            <span>Toplantı, düğün, protokol veya konferans planla</span>
+                        </button>
+                        <button class="quick-action-btn" onclick="app.navigate('participants')">
+                            <strong>Katılımcı Ekle / Excel Yükle</strong>
+                            <span>Tekli kayıt, toplu yapıştırma veya dosya aktarımı</span>
+                        </button>
+                        <button class="quick-action-btn" onclick="app.navigate('seating')">
+                            <strong>Salon & Masa Planını Aç</strong>
+                            <span>2B kuş bakışı yerleşim ve koltuk atama</span>
+                        </button>
+                        <button class="quick-action-btn" onclick="app.navigate('settings')">
+                            <strong>Yedekleme ve Geri Yükleme</strong>
+                            <span>JSON formatında tam sistem yedeği al veya yükle</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Son Organizasyonlar -->
+                <div class="grid-2 mt-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Son Oluşturulan Organizasyonlar</h3>
+                        </div>
+                        <div class="card-body p-0" id="recent-created-orgs">
+                            <div class="empty-state-sm">Henüz organizasyon bulunmuyor.</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Son Düzenlenen Organizasyonlar</h3>
+                        </div>
+                        <div class="card-body p-0" id="recent-updated-orgs">
+                            <div class="empty-state-sm">Henüz düzenleme kaydı bulunmuyor.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. ORGANİZASYON YÖNETİMİ -->
+            <section id="view-organizations" class="view-section">
+                <div class="section-header">
+                    <div>
+                        <h2>Organizasyonlar</h2>
+                        <p class="text-muted">Etkinliklerinizi oluşturun, seçin, kopyalayın veya yönetin</p>
+                    </div>
+                    <button class="btn btn-primary" id="btn-new-org">+ Yeni Organizasyon Oluştur</button>
+                </div>
+
+                <div class="org-cards-grid" id="organizations-list">
+                    <!-- Dinamik olarak doldurulur -->
+                </div>
+            </section>
+
+            <!-- 3. KATILIMCI VE GRUP YÖNETİMİ -->
+            <section id="view-participants" class="view-section">
+                <div class="section-header">
+                    <div>
+                        <h2>Katılımcı ve Grup Yönetimi</h2>
+                        <p class="text-muted" id="participants-org-subtitle">Lütfen önce bir organizasyon seçin</p>
+                    </div>
+                    <div class="action-group">
+                        <button class="btn btn-secondary" id="btn-manage-groups">Grupları Yönet</button>
+                        <button class="btn btn-secondary" id="btn-bulk-paste">Toplu Yapıştır</button>
+                        <button class="btn btn-secondary" id="btn-import-excel">Excel / CSV Yükle</button>
+                        <button class="btn btn-primary" id="btn-add-participant">+ Yeni Katılımcı</button>
+                    </div>
+                </div>
+
+                <div id="participants-no-org-warning" class="alert alert-warning hidden">
+                    İşlem yapabilmek için üst menüden veya Organizasyonlar sekmesinden bir organizasyon seçmelisiniz.
+                </div>
+
+                <div id="participants-workspace">
+                    <!-- Filtre ve Arama Çubuğu -->
+                    <div class="card mb-3">
+                        <div class="card-body filter-bar">
+                            <input type="text" id="filter-search" class="form-control" placeholder="Ad, soyad, kurum veya unvan ara...">
+                            <select id="filter-institution" class="form-control">
+                                <option value="">Tüm Kurumlar</option>
+                            </select>
+                            <select id="filter-group" class="form-control">
+                                <option value="">Tüm Gruplar</option>
+                            </select>
+                            <select id="filter-status" class="form-control">
+                                <option value="">Tüm Durumlar</option>
+                                <option value="seated">Masaya Yerleştirilenler</option>
+                                <option value="unseated">Yerleştirilmeyenler</option>
+                            </select>
+                            <select id="filter-sort" class="form-control">
+                                <option value="name-asc">Ad (A-Z)</option>
+                                <option value="name-desc">Ad (Z-A)</option>
+                                <option value="inst-asc">Kurum (A-Z)</option>
+                                <option value="table-asc">Masa No</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Toplu İşlem Çubuğu -->
+                    <div id="bulk-action-bar" class="bulk-bar hidden">
+                        <span id="selected-count-text">0 katılımcı seçildi</span>
+                        <div class="action-group">
+                            <select id="bulk-assign-table-select" class="form-control form-control-sm">
+                                <option value="">Masaya Ata...</option>
+                            </select>
+                            <button class="btn btn-sm btn-primary" id="btn-bulk-assign">Uygula</button>
+                            <button class="btn btn-sm btn-danger" id="btn-bulk-delete">Seçilenleri Sil</button>
+                        </div>
+                    </div>
+
+                    <!-- Katılımcı Tablosu -->
+                    <div class="card">
+                        <div class="table-responsive">
+                            <table class="data-table" id="participants-table">
+                                <thead>
+                                    <tr>
+                                        <th width="40"><input type="checkbox" id="select-all-participants"></th>
+                                        <th>Ad Soyad</th>
+                                        <th>Kurum / Unvan</th>
+                                        <th>Grup</th>
+                                        <th>Masa / Koltuk</th>
+                                        <th>Telefon / Not</th>
+                                        <th width="160">İşlemler</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="participants-tbody">
+                                    <!-- Dinamik satırlar -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="participants-empty" class="empty-state hidden">
+                            <p>Bu organizasyonda henüz kayıtlı katılımcı bulunmuyor.</p>
+                            <button class="btn btn-primary mt-2" onclick="document.getElementById('btn-add-participant').click()">İlk Katılımcıyı Ekle</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. SALON VE MASA PLANLAMA -->
+            <section id="view-seating" class="view-section seating-section">
+                <div class="seating-toolbar">
+                    <div class="toolbar-group">
+                        <button class="btn btn-primary btn-sm" id="btn-add-table">+ Masa Ekle</button>
+                        <button class="btn btn-secondary btn-sm" id="btn-add-zone">+ Alan Ekle (Sahne/Giriş)</button>
+                        <button class="btn btn-secondary btn-sm" id="btn-auto-seat">Otomatik Yerleştir</button>
+                    </div>
+                    <div class="toolbar-group">
+                        <button class="btn btn-outline btn-sm" id="btn-zoom-out" title="Uzaklaştır">-</button>
+                        <span id="zoom-level-text" class="text-xs font-bold px-2">100%</span>
+                        <button class="btn btn-outline btn-sm" id="btn-zoom-in" title="Yakınlaştır">+</button>
+                        <button class="btn btn-outline btn-sm" id="btn-zoom-fit" title="Ekrana Sığdır">Sığdır</button>
+                        <button class="btn btn-outline btn-sm" id="btn-toggle-sidebar-panel">Katılımcı Listesi</button>
+                    </div>
+                </div>
+
+                <!-- Mobil Dokunmatik Yerleştirme Bilgi Çubuğu -->
+                <div id="mobile-assign-banner" class="mobile-assign-banner hidden">
+                    <span id="mobile-assign-text">Atanacak kişi seçildi: <strong>-</strong></span>
+                    <button class="btn btn-sm btn-danger" id="btn-cancel-mobile-assign">İptal</button>
+                </div>
+
+                <div class="seating-workspace">
+                    <!-- Sol / Alt Katılımcı Yerleştirme Paneli -->
+                    <div class="seating-participants-panel" id="seating-participants-panel">
+                        <div class="panel-header">
+                            <h4>Yerleştirilmeyenler (<span id="unseated-badge">0</span>)</h4>
+                            <input type="text" id="seating-search" class="form-control form-control-sm mt-1" placeholder="İsim veya grup ara...">
+                        </div>
+                        <div class="panel-list" id="unseated-list">
+                            <!-- Sürüklenebilir veya dokunulabilir katılımcı kartları -->
+                        </div>
+                    </div>
+
+                    <!-- 2B Etkileşimli Salon Tuvali -->
+                    <div class="hall-canvas-container" id="hall-canvas-container">
+                        <div class="hall-stage" id="hall-stage">
+                            <!-- Salon alanları ve masalar buraya render edilir -->
+                        </div>
+                    </div>
+
+                    <!-- Sağ Masa / Alan Özellik Denetçisi -->
+                    <div class="seating-inspector hidden" id="seating-inspector">
+                        <div class="panel-header flex-between">
+                            <h4 id="inspector-title">Masa Özellikleri</h4>
+                            <button class="btn-icon" id="btn-close-inspector">&times;</button>
+                        </div>
+                        <div class="panel-body" id="inspector-content">
+                            <!-- Seçili masa veya alan kontrolleri -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. HIZLI KİŞİ VE MASA SORGULAMA -->
+            <section id="view-lookup" class="view-section">
+                <div class="section-header">
+                    <div>
+                        <h2>Hızlı Kişi ve Masa Sorgulama</h2>
+                        <p class="text-muted">Karşılama ve yönlendirme masası için anlık arama ekranı</p>
+                    </div>
+                </div>
+
+                <div class="lookup-container">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="lookup-tabs">
+                                <button class="lookup-tab active" data-tab="person">Kişi Adına Göre Ara</button>
+                                <button class="lookup-tab" data-tab="table">Masa Numarasına Göre Ara</button>
+                            </div>
+
+                            <div id="lookup-person-box" class="mt-3">
+                                <input type="text" id="lookup-person-input" class="form-control form-control-lg" placeholder="Katılımcı adı veya soyadı yazın..." autocomplete="off">
+                                <div id="lookup-person-results" class="lookup-results mt-3"></div>
+                            </div>
+
+                            <div id="lookup-table-box" class="mt-3 hidden">
+                                <div class="flex-row gap-2">
+                                    <select id="lookup-table-select" class="form-control form-control-lg">
+                                        <option value="">Masa Seçiniz...</option>
+                                    </select>
+                                </div>
+                                <div id="lookup-table-results" class="lookup-results mt-3"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. RAPORLAMA VE DIŞA AKTARMA -->
+            <section id="view-reports" class="view-section">
+                <div class="section-header">
+                    <div>
+                        <h2>Raporlar ve Dışa Aktarma</h2>
+                        <p class="text-muted">Organizasyon verilerini PDF, Excel (CSV/XLS) veya yazdırılabilir formatta alın</p>
+                    </div>
+                </div>
+
+                <div class="reports-grid">
+                    <div class="card report-card">
+                        <div class="card-body">
+                            <h3>Genel Salon Yerleşim Planı</h3>
+                            <p class="text-muted">2B salon planı ve masa yerleşim şemasını görsel olarak yazdırın veya PDF kaydedin.</p>
+                            <div class="action-group mt-3">
+                                <button class="btn btn-primary" onclick="exporter.printVisualPlan()">PDF / Yazdır</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card report-card">
+                        <div class="card-body">
+                            <h3>Masa Bazlı Katılımcı Listesi</h3>
+                            <p class="text-muted">Her masada oturan katılımcıların koltuk numaralı detaylı dökümü.</p>
+                            <div class="action-group mt-3">
+                                <button class="btn btn-primary" onclick="exporter.exportReport('table-based', 'pdf')">PDF / Yazdır</button>
+                                <button class="btn btn-secondary" onclick="exporter.exportReport('table-based', 'excel')">Excel İndir</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card report-card">
+                        <div class="card-body">
+                            <h3>Alfabetik Katılımcı Listesi</h3>
+                            <p class="text-muted">Sıra, Ad Soyad, Kurum, Unvan, Masa ve Koltuk bilgilerini içeren tam liste.</p>
+                            <div class="action-group mt-3">
+                                <button class="btn btn-primary" onclick="exporter.exportReport('alphabetical', 'pdf')">PDF / Yazdır</button>
+                                <button class="btn btn-secondary" onclick="exporter.exportReport('alphabetical', 'excel')">Excel İndir</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card report-card">
+                        <div class="card-body">
+                            <h3>Protokol Listesi</h3>
+                            <p class="text-muted">Protokol grubundaki katılımcıların özel masa ve koltuk yerleşim raporu.</p>
+                            <div class="action-group mt-3">
+                                <button class="btn btn-primary" onclick="exporter.exportReport('protocol', 'pdf')">PDF / Yazdır</button>
+                                <button class="btn btn-secondary" onclick="exporter.exportReport('protocol', 'excel')">Excel İndir</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card report-card">
+                        <div class="card-body">
+                            <h3>Yerleştirilmeyen Katılımcılar</h3>
+                            <p class="text-muted">Henüz herhangi bir masaya atanmamış katılımcıların kontrol listesi.</p>
+                            <div class="action-group mt-3">
+                                <button class="btn btn-primary" onclick="exporter.exportReport('unseated', 'pdf')">PDF / Yazdır</button>
+                                <button class="btn btn-secondary" onclick="exporter.exportReport('unseated', 'excel')">Excel İndir</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card report-card">
+                        <div class="card-body">
+                            <h3>Masa Kapasite ve Doluluk Raporu</h3>
+                            <p class="text-muted">Masaların toplam kapasite, doluluk ve boş koltuk istatistikleri.</p>
+                            <div class="action-group mt-3">
+                                <button class="btn btn-primary" onclick="exporter.exportReport('capacity', 'pdf')">PDF / Yazdır</button>
+                                <button class="btn btn-secondary" onclick="exporter.exportReport('capacity', 'excel')">Excel İndir</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. YEDEKLEME VE AYARLAR -->
+            <section id="view-settings" class="view-section">
+                <div class="section-header">
+                    <div>
+                        <h2>Yedekleme ve Sistem Ayarları</h2>
+                        <p class="text-muted">Verileriniz yalnızca cihazınızda (IndexedDB) saklanır. Düzenli yedek almanız önerilir.</p>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Veri Yedekleme (Dışa Aktar)</h3>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-3">Tüm organizasyonları, katılımcıları, grupları, salon planlarını ve koltuk atamalarını tek bir JSON dosyası olarak indirin.</p>
+                            <button class="btn btn-primary" id="btn-create-backup">Tam Yedek Oluştur ve İndir (.json)</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Yedekten Geri Yükle (İçe Aktar)</h3>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-3">Daha önce aldığınız Organiza JSON yedek dosyasını seçerek verilerinizi geri yükleyin.</p>
+                            <input type="file" id="backup-file-input" accept=".json" class="form-control mb-3">
+                            
+                            <div id="backup-preview-box" class="backup-preview hidden">
+                                <h4>Yedek Dosyası Ön İzlemesi</h4>
+                                <ul id="backup-preview-details" class="text-sm my-2"></ul>
+                                <div class="alert alert-warning text-xs mb-2">
+                                    Uyarı: Geri yükleme işleminden önce mevcut verilerinizin yedeğini almanız önerilir.
+                                </div>
+                                <div class="action-group">
+                                    <button class="btn btn-secondary btn-sm" id="btn-restore-merge">Mevcut Verileri Koruyarak Ekle</button>
+                                    <button class="btn btn-danger btn-sm" id="btn-restore-replace">Mevcut Verilerin Yerine Yükle</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-4 border-danger">
+                    <div class="card-header">
+                        <h3 class="text-danger">Tehlikeli Bölge & PWA Kurulum Bilgisi</h3>
+                    </div>
+                    <div class="card-body flex-between flex-wrap gap-3">
+                        <div>
+                            <strong>Tüm Uygulama Verilerini Sıfırla</strong>
+                            <p class="text-muted text-sm">Cihazdaki tüm organizasyon, katılımcı ve plan kayıtlarını kalıcı olarak siler.</p>
+                        </div>
+                        <button class="btn btn-danger" id="btn-wipe-all-data">Tüm Verileri Sil</button>
+                    </div>
+                    <div class="card-body border-top flex-between flex-wrap gap-3">
+                        <div>
+                            <strong>iPhone / iPad Ana Ekrana Ekleme Rehberi</strong>
+                            <p class="text-muted text-sm">Safari tarayıcısında uygulamayı tam ekran modunda cihazınıza kurun.</p>
+                        </div>
+                        <button class="btn btn-secondary" id="btn-show-ios-guide">iOS Kurulum Rehberini Göster</button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Mobil Alt Navigasyon -->
+    <nav class="mobile-bottom-nav" id="mobile-bottom-nav">
+        <button class="mobile-nav-item active" data-view="dashboard">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Panel</span>
+        </button>
+        <button class="mobile-nav-item" data-view="organizations">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Etkinlik</span>
+        </button>
+        <button class="mobile-nav-item" data-view="participants">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            <span>Kişiler</span>
+        </button>
+        <button class="mobile-nav-item" data-view="seating">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Plan</span>
+        </button>
+        <button class="mobile-nav-item" data-view="lookup">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>Sorgu</span>
+        </button>
+        <button class="mobile-nav-item" data-view="reports">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>Rapor</span>
+        </button>
+    </nav>
+
+    <!-- MODALLAR VE PENCERELER -->
+    <div id="modal-backdrop" class="modal-backdrop hidden"></div>
+
+    <!-- Organizasyon Ekle/Düzenle Modalı -->
+    <div id="modal-org" class="modal hidden">
+        <div class="modal-header">
+            <h3 id="modal-org-title">Yeni Organizasyon</h3>
+            <button class="btn-icon" onclick="app.closeModals()">&times;</button>
+        </div>
+        <form id="form-org" class="modal-body">
+            <input type="hidden" id="org-id">
+            <div class="form-group">
+                <label>Organizasyon Adı *</label>
+                <input type="text" id="org-name" class="form-control" required placeholder="Örn: 2026 Yılı Kurumsal Zirve">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Organizasyon Türü *</label>
+                    <select id="org-type" class="form-control" required>
+                        <option value="Toplantı">Toplantı</option>
+                        <option value="Yemek organizasyonu">Yemek organizasyonu</option>
+                        <option value="Düğün">Düğün</option>
+                        <option value="Konferans">Konferans</option>
+                        <option value="Protokol programı">Protokol programı</option>
+                        <option value="Açılış">Açılış</option>
+                        <option value="Diğer">Diğer</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Mekân *</label>
+                    <input type="text" id="org-venue" class="form-control" required placeholder="Örn: Büyük Balo Salonu">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Tarih *</label>
+                    <input type="date" id="org-date" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Saat *</label>
+                    <input type="time" id="org-time" class="form-control" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Açıklama</label>
+                <textarea id="org-desc" class="form-control" rows="3" placeholder="Organizasyon notları..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="app.closeModals()">İptal</button>
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Katılımcı Ekle/Düzenle Modalı -->
+    <div id="modal-participant" class="modal hidden">
+        <div class="modal-header">
+            <h3 id="modal-participant-title">Yeni Katılımcı</h3>
+            <button class="btn-icon" onclick="app.closeModals()">&times;</button>
+        </div>
+        <form id="form-participant" class="modal-body">
+            <input type="hidden" id="part-id">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Ad *</label>
+                    <input type="text" id="part-firstName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Soyad *</label>
+                    <input type="text" id="part-lastName" class="form-control" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Kurum</label>
+                    <input type="text" id="part-institution" class="form-control" placeholder="Şirket / Kurum adı">
+                </div>
+                <div class="form-group">
+                    <label>Unvan</label>
+                    <input type="text" id="part-title" class="form-control" placeholder="Örn: Genel Müdür">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Grup *</label>
+                    <select id="part-group" class="form-control" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Telefon (İsteğe bağlı)</label>
+                    <input type="tel" id="part-phone" class="form-control" placeholder="05XX XXX XX XX">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Not</label>
+                <input type="text" id="part-note" class="form-control" placeholder="Özel diyet, erişim veya protokol notu">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="app.closeModals()">İptal</button>
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Excel / CSV İçe Aktarma Modalı -->
+    <div id="modal-excel" class="modal modal-lg hidden">
+        <div class="modal-header">
+            <h3>Excel / CSV Dosyasından Toplu Katılımcı Yükle</h3>
+            <button class="btn-icon" onclick="app.closeModals()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Dosya Seçin (.csv, .xls, .xlsx)</label>
+                <input type="file" id="excel-file-input" accept=".csv,.txt,.xls,.xlsx" class="form-control">
+                <small class="text-muted">Not: Tam çevrimdışı uyumluluk için CSV (UTF-8) ve Excel XML/HTML tabloları doğrudan, XLSX dosyaları yerel ayrıştırıcı ile desteklenir.</small>
+            </div>
+
+            <div id="excel-mapping-area" class="hidden mt-3">
+                <h4>1. Sütun Eşleştirme</h4>
+                <div class="mapping-grid" id="excel-mapping-grid"></div>
+
+                <h4 class="mt-3">2. Veri Ön İzleme ve Doğrulama</h4>
+                <div id="excel-validation-summary" class="text-sm mb-2"></div>
+                <div class="table-responsive" style="max-height: 240px;">
+                    <table class="data-table text-xs" id="excel-preview-table">
+                        <thead></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="modal-footer mt-3">
+                <button type="button" class="btn btn-secondary" onclick="app.closeModals()">İptal</button>
+                <button type="button" class="btn btn-primary hidden" id="btn-confirm-excel-import">Onayla ve Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toplu Yapıştır Modalı -->
+    <div id="modal-bulk-paste" class="modal hidden">
+        <div class="modal-header">
+            <h3>Kopyala-Yapıştır ile Toplu Katılımcı Ekle</h3>
+            <button class="btn-icon" onclick="app.closeModals()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="text-sm text-muted mb-2">Her satıra bir kişi gelecek şekilde yapıştırın. Sütunları virgül (,) veya TAB ile ayırabilirsiniz:<br><code>Ad, Soyad, Kurum, Unvan, Grup</code></p>
+            <textarea id="bulk-paste-textarea" class="form-control" rows="8" placeholder="Ahmet, Yılmaz, ABC Holding, Yönetim Kurulu Başkanı, Protokol&#10;Ayşe, Demir, XYZ Teknoloji, Direktör, Misafir"></textarea>
+            <div class="form-group mt-2">
+                <label>Varsayılan Grup (Belirtilmemişse)</label>
+                <select id="bulk-paste-default-group" class="form-control"></select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="app.closeModals()">İptal</button>
+                <button type="button" class="btn btn-primary" id="btn-process-bulk-paste">Katılımcıları Ekle</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grup Yönetimi Modalı -->
+    <div id="modal-groups" class="modal hidden">
+        <div class="modal-header">
+            <h3>Katılımcı Grupları ve Renkleri</h3>
+            <button class="btn-icon" onclick="app.closeModals()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="form-add-group" class="flex-row gap-2 mb-3">
+                <input type="text" id="new-group-name" class="form-control" placeholder="Yeni grup adı..." required>
+                <input type="color" id="new-group-color" class="form-control-color" value="#2563eb" title="Grup Rengi">
+                <button type="submit" class="btn btn-primary">Ekle</button>
+            </form>
+            <div id="groups-list-container" class="groups-list"></div>
+        </div>
+    </div>
+
+    <!-- Masa Ekle Modalı -->
+    <div id="modal-add-table" class="modal hidden">
+        <div class="modal-header">
+            <h3>Salona Yeni Masa Ekle</h3>
+            <button class="btn-icon" onclick="app.closeModals()">&times;</button>
+        </div>
+        <form id="form-add-table" class="modal-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Masa Numarası / Adı *</label>
+                    <input type="text" id="new-table-number" class="form-control" required placeholder="Örn: 1 veya Protokol-1">
+                </div>
+                <div class="form-group">
+                    <label>Kapasite (Kişi Sayısı) *</label>
+                    <input type="number" id="new-table-capacity" class="form-control" min="1" max="50" value="10" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Masa Türü *</label>
+                    <select id="new-table-type" class="form-control">
+                        <option value="round">Yuvarlak Masa</option>
+                        <option value="square">Kare Masa</option>
+                        <option value="rectangle">Dikdörtgen Masa</option>
+                        <option value="protocol">Protokol Masası</option>
+                        <option value="custom">Özel Masa</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Masa Rengi</label>
+                    <input type="color" id="new-table-color" class="form-control-color w-full" value="#1e3a8a">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="app.closeModals()">İptal</button>
+                <button type="submit" class="btn btn-primary">Masayı Ekle</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Alan Ekle Modalı -->
+    <div id="modal-add-zone" class="modal hidden">
+        <div class="modal-header">
+            <h3>Salon Alanı Ekle</h3>
+            <button class="btn-icon" onclick="app.closeModals()">&times;</button>
+        </div>
+        <form id="form-add-zone" class="modal-body">
+            <div class="form-group">
+                <label>Alan Türü *</label>
+                <select id="new-zone-type" class="form-control">
+                    <option value="Sahne">Sahne</option>
+                    <option value="Kürsü">Kürsü</option>
+                    <option value="Giriş">Giriş</option>
+                    <option value="Çıkış">Çıkış</option>
+                    <option value="Protokol Alanı">Protokol Alanı</option>
+                    <option value="Servis Alanı">Servis Alanı</option>
+                    <option value="Özel Alan">Diğer Özel Alan</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Etiket Metni *</label>
+                <input type="text" id="new-zone-label" class="form-control" value="SAHNE" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="app.closeModals()">İptal</button>
+                <button type="submit" class="btn btn-primary">Alanı Ekle</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Otomatik Yerleştirme Modalı -->
+    <div id="modal-auto-seat" class="modal hidden">
+        <div class="modal-header">
+            <h3>Akıllı Otomatik Yerleştirme</h3>
+            <button class="btn-icon" onclick="app.closeModals()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="text-sm text-muted mb-3">Mevcut manuel yerleşimleriniz korunur. Yalnızca yerleştirilmemiş katılımcılar boş koltuklara grupları bir arada tutulacak şekilde dağıtılır.</p>
+            <div class="form-group">
+                <label>Protokol Grubu İçin Özel Masa Seçimi (İsteğe Bağlı)</label>
+                <select id="auto-seat-protocol-tables" class="form-control" multiple size="4"></select>
+                <small class="text-muted">Ctrl/Cmd tuşu ile birden fazla masa seçebilirsiniz.</small>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="app.closeModals()">İptal</button>
+                <button type="button" class="btn btn-primary" id="btn-execute-auto-seat">Onayla ve Yerleştir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Koltuk ve Masa Detay Modalı (Mobil & Masaüstü Koltuk Atama) -->
+    <div id="modal-table-seats" class="modal hidden">
+        <div class="modal-header">
+            <h3 id="modal-seats-title">Masa Koltuk Yönetimi</h3>
+            <button class="btn-icon" onclick="app.closeModals()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div id="table-seats-list" class="seats-management-list"></div>
+            <div class="border-top pt-3 mt-3">
+                <label class="text-sm font-semibold">Bu Masadaki Tüm Kişileri Başka Masaya Taşı</label>
+                <div class="flex-row gap-2 mt-1">
+                    <select id="move-all-target-table" class="form-control form-control-sm"></select>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-move-all-seats">Topluca Taşı</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- iOS Ana Ekrana Ekleme Rehberi Modalı -->
+    <div id="modal-ios-guide" class="modal hidden">
+        <div class="modal-header">
+            <h3>iPhone / iPad Ana Ekrana Ekleme</h3>
+            <button class="btn-icon" onclick="app.closeModals()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="text-sm mb-3">ORGANİZA uygulamasını iOS cihazınızda tam ekran ve çevrimdışı kullanmak için şu adımları izleyin:</p>
+            <ol class="ios-steps">
+                <li>Safari tarayıcısının alt (veya üst) çubuğundaki <strong>Paylaş (Share)</strong> simgesine dokunun.</li>
+                <li>Açılan menüde aşağı kaydırın ve <strong>"Ana Ekrana Ekle" (Add to Home Screen)</strong> seçeneğine dokunun.</li>
+                <li>Sağ üst köşedeki <strong>"Ekle"</strong> butonuna dokunarak işlemi tamamlayın.</li>
+            </ol>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="app.closeModals()">Anladım</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Özel Onay Modalı (confirm() yerine) -->
+    <div id="modal-confirm" class="modal modal-sm hidden">
+        <div class="modal-header">
+            <h3 id="confirm-title">İşlem Onayı</h3>
+            <button class="btn-icon" onclick="app.closeConfirm(false)">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p id="confirm-message" class="text-sm"></p>
+            <div class="modal-footer mt-4">
+                <button type="button" class="btn btn-secondary" onclick="app.closeConfirm(false)">Vazgeç</button>
+                <button type="button" class="btn btn-danger" id="btn-confirm-yes">Onayla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bildirim Toast Alanı -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Uygulama Modülleri -->
+    <script src="./database.js"></script>
+    <script src="./seating.js"></script>
+    <script src="./export.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>
