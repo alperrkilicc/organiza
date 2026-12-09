@@ -7,45 +7,36 @@ class SeatingManager {
         this.stageWidth = 1200;
         this.stageHeight = 800;
         this.zoom = 1;
-        this.selectedElement = null; // { type: 'table'|'zone', id: string }
+        this.selectedElement = null;
         this.mobileSelectedParticipantId = null;
         this.dragState = null;
     }
 
-    /**
-     * Etkinlikler ve dinleyicileri başlatır
-     */
     init() {
         const stage = document.getElementById('hall-stage');
 
-        // Yakınlaştırma / Uzaklaştırma
         document.getElementById('btn-zoom-in').addEventListener('click', () => this.setZoom(this.zoom + 0.1));
         document.getElementById('btn-zoom-out').addEventListener('click', () => this.setZoom(this.zoom - 0.1));
         document.getElementById('btn-zoom-fit').addEventListener('click', () => this.fitToScreen());
 
-        // Mobil katılımcı paneli aç/kapat
         document.getElementById('btn-toggle-sidebar-panel').addEventListener('click', () => {
             document.getElementById('seating-participants-panel').classList.toggle('hidden');
         });
 
-        // Mobil atama iptali
         document.getElementById('btn-cancel-mobile-assign').addEventListener('click', () => {
             this.clearMobileAssignSelection();
         });
 
-        // Denetçi kapatma
         document.getElementById('btn-close-inspector').addEventListener('click', () => {
             this.selectedElement = null;
             document.getElementById('seating-inspector').classList.add('hidden');
             this.renderStage();
         });
 
-        // Arama filtresi
         document.getElementById('seating-search').addEventListener('input', () => {
             this.renderUnseatedList();
         });
 
-        // Tuval boşluğuna tıklanınca seçimi kaldır
         stage.addEventListener('mousedown', (e) => {
             if (e.target === stage) {
                 this.selectedElement = null;
@@ -54,13 +45,11 @@ class SeatingManager {
             }
         });
 
-        // Global sürükleme dinleyicileri (Mouse ve Touch)
         window.addEventListener('mousemove', (e) => this.handleDragMove(e));
         window.addEventListener('mouseup', () => this.handleDragEnd());
         window.addEventListener('touchmove', (e) => this.handleDragMove(e), { passive: false });
         window.addEventListener('touchend', () => this.handleDragEnd());
 
-        // Pencere boyutu değiştiğinde oransal görünümü koru
         window.addEventListener('resize', () => {
             if (document.getElementById('view-seating').classList.contains('active')) {
                 this.renderStage();
@@ -68,9 +57,6 @@ class SeatingManager {
         });
     }
 
-    /**
-     * Yakınlaştırma seviyesini ayarlar
-     */
     setZoom(newZoom) {
         this.zoom = Math.max(0.35, Math.min(2.0, Number(newZoom.toFixed(2))));
         const stage = document.getElementById('hall-stage');
@@ -78,9 +64,6 @@ class SeatingManager {
         document.getElementById('zoom-level-text').textContent = `${Math.round(this.zoom * 100)}%`;
     }
 
-    /**
-     * Salon planını mevcut ekran boyutuna sığdırır
-     */
     fitToScreen() {
         const container = document.getElementById('hall-canvas-container');
         if (!container) return;
@@ -93,9 +76,6 @@ class SeatingManager {
         this.setZoom(fitZoom);
     }
 
-    /**
-     * Tüm salon planını ve katılımcı listesini yeniler
-     */
     refresh() {
         this.renderUnseatedList();
         this.renderStage();
@@ -104,9 +84,6 @@ class SeatingManager {
         }
     }
 
-    /**
-     * Yerleştirilmemiş katılımcı listesini çizer
-     */
     renderUnseatedList() {
         const listEl = document.getElementById('unseated-list');
         const badgeEl = document.getElementById('unseated-badge');
@@ -142,12 +119,10 @@ class SeatingManager {
                 <div class="text-xs text-muted">${app.escapeHtml(p.institution || group?.name || '')}</div>
             `;
 
-            // Masaüstü Sürükle-Bırak
             card.addEventListener('dragstart', (e) => {
                 e.dataTransfer.setData('text/plain', p.id);
             });
 
-            // Mobil / Tek Tıkla Seç ve Masaya Ata
             card.addEventListener('click', () => {
                 this.selectParticipantForMobileAssign(p.id);
             });
@@ -156,9 +131,6 @@ class SeatingManager {
         }
     }
 
-    /**
-     * Dokunmatik veya tıklamalı yerleştirme için katılımcı seçer
-     */
     selectParticipantForMobileAssign(participantId) {
         if (this.mobileSelectedParticipantId === participantId) {
             this.clearMobileAssignSelection();
@@ -181,9 +153,6 @@ class SeatingManager {
         this.renderUnseatedList();
     }
 
-    /**
-     * Masa türüne ve kapasitesine göre koltuk koordinatlarını hesaplar
-     */
     calculateSeatPositions(table, width, height) {
         const count = Math.max(1, parseInt(table.capacity, 10) || 1);
         const positions = [];
@@ -202,7 +171,6 @@ class SeatingManager {
                 });
             }
         } else {
-            // Dikdörtgen, kare ve protokol masaları için çevre dağıtımı
             const perimeter = 2 * (width + height);
             for (let i = 0; i < count; i++) {
                 const d = (perimeter * i) / count;
@@ -220,14 +188,10 @@ class SeatingManager {
         return positions;
     }
 
-    /**
-     * 2B Salon tuvalindeki masaları ve alanları çizer
-     */
     renderStage() {
         const stage = document.getElementById('hall-stage');
         stage.innerHTML = '';
 
-        // 1. Salon Alanlarını Çiz (Sahne, Kürsü, Giriş vb.)
         for (const zone of app.state.zones) {
             const zEl = document.createElement('div');
             zEl.className = 'hall-zone';
@@ -279,7 +243,6 @@ class SeatingManager {
             stage.appendChild(zEl);
         }
 
-        // 2. Masaları Çiz
         for (const table of app.state.tables) {
             const tEl = document.createElement('div');
             tEl.className = 'hall-table';
@@ -310,7 +273,6 @@ class SeatingManager {
             `;
             tEl.appendChild(bodyEl);
 
-            // Koltukları hesapla ve yerleştir
             const seatCoords = this.calculateSeatPositions(table, width, height);
             seatCoords.forEach((pos, idx) => {
                 const seatNum = idx + 1;
@@ -341,7 +303,6 @@ class SeatingManager {
                 tEl.appendChild(seatEl);
             });
 
-            // Masa Sürükleme Başlatma
             const startTableDrag = (clientX, clientY) => {
                 this.selectedElement = { type: 'table', id: table.id };
                 this.dragState = {
@@ -406,9 +367,6 @@ class SeatingManager {
         }
     }
 
-    /**
-     * Sürükleme hareketi (DOM üzerinde doğrudan akıcı konum güncelleme)
-     */
     handleDragMove(e) {
         if (!this.dragState) return;
         const clientX = e.touches ? e.touches[0].clientX : e.clientX;
@@ -445,9 +403,6 @@ class SeatingManager {
         }
     }
 
-    /**
-     * Sürükleme bittiğinde IndexedDB'ye otomatik kaydeder
-     */
     async handleDragEnd() {
         if (!this.dragState) return;
         const state = this.dragState;
@@ -466,9 +421,6 @@ class SeatingManager {
         }
     }
 
-    /**
-     * Sağ Denetçi Panelini (Masa veya Alan düzenleme) oluşturur
-     */
     renderInspector() {
         const inspector = document.getElementById('seating-inspector');
         const titleEl = document.getElementById('inspector-title');
@@ -596,9 +548,6 @@ class SeatingManager {
         }
     }
 
-    /**
-     * Katılımcıyı masaya ve koltuğa atar
-     */
     async assignParticipantToTable(participantId, tableId, preferredSeat = null) {
         const participant = app.state.participants.find(p => p.id === participantId);
         const table = app.state.tables.find(t => t.id === tableId);
@@ -636,9 +585,6 @@ class SeatingManager {
         app.showToast(`${participant.firstName} ${participant.lastName} -> Masa ${table.number} (Koltuk ${targetSeat})`, 'success');
     }
 
-    /**
-     * Katılımcıyı masadan çıkarır
-     */
     async removeParticipantFromSeat(participantId) {
         const participant = app.state.participants.find(p => p.id === participantId);
         if (!participant) return;
@@ -653,9 +599,6 @@ class SeatingManager {
         app.updateStats();
     }
 
-    /**
-     * Masayı kopyalar
-     */
     async duplicateTable(sourceTable) {
         const copy = {
             ...sourceTable,
@@ -672,9 +615,6 @@ class SeatingManager {
         app.showToast('Masa kopyalandı.', 'success');
     }
 
-    /**
-     * Masayı siler ve içindeki katılımcıları boşa çıkarır
-     */
     async deleteTable(tableId) {
         const confirmed = await app.askConfirm('Masayı Sil', 'Bu masayı silmek istediğinize emin misiniz? Masadaki katılımcılar yerleştirilmeyenler listesine dönecektir.');
         if (!confirmed) return;
@@ -696,9 +636,6 @@ class SeatingManager {
         app.showToast('Masa silindi.', 'success');
     }
 
-    /**
-     * Masa koltuk detayları ve toplu taşıma modalını açar
-     */
     openTableSeatsModal(tableId) {
         const table = app.state.tables.find(t => t.id === tableId);
         if (!table) return;
@@ -798,9 +735,6 @@ class SeatingManager {
         app.openModal('modal-table-seats');
     }
 
-    /**
-     * Akıllı Otomatik Yerleştirme Algoritması
-     */
     async executeAutoSeating(protocolTableIds = []) {
         const unseated = app.state.participants.filter(p => !p.tableId);
         if (unseated.length === 0) {
